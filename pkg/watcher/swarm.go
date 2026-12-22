@@ -2,6 +2,7 @@ package watcher
 
 import (
 	"context"
+	"time"
 
 	docker "github.com/moby/moby/client"
 	"github.com/nstapelbroek/envoy-swarm-control-plane/pkg/client"
@@ -18,11 +19,24 @@ func ForSwarmEvent(log logger.Logger) *SwarmEvent {
 	return &SwarmEvent{client: client.NewDockerClient(), logger: log}
 }
 
+// Start keeps a docker event stream open until ctx is cancelled, reconnecting when the stream errors
 func (s SwarmEvent) Start(ctx context.Context, dispatchChannel chan snapshot.UpdateReason) {
-	stream := s.client.Events(ctx, docker.EventsListOptions{
-		Filters: make(docker.Filters).Add("type", "service"),
-	})
+	for {
+		stream := s.client.Events(ctx, docker.EventsListOptions{
+			Filters: make(docker.Filters).Add("type", "service"),
+		})
+		s.consume(stream, dispatchChannel)
 
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second): // ponytail: fixed retry delay, use backoff if reconnect logs get noisy
+		}
+	}
+}
+
+// consume forwards service events until the stream reports an error
+func (s SwarmEvent) consume(stream docker.EventsResult, dispatchChannel chan snapshot.UpdateReason) {
 	for {
 		select {
 		case event := <-stream.Messages:
@@ -33,7 +47,7 @@ func (s SwarmEvent) Start(ctx context.Context, dispatchChannel chan snapshot.Upd
 			snapshot.RequestUpdate(dispatchChannel, "a swarm service changed")
 		case err := <-stream.Err:
 			s.logger.Errorf(err.Error())
-			s.Start(ctx, dispatchChannel) // Auto recover on errors @see github.com/docker/engine/docker/events.go:19
+			return
 		}
 	}
 }
