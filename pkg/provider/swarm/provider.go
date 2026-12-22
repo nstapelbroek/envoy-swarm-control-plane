@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/api/types/swarm"
 
-	swarmtypes "github.com/docker/docker/api/types"
-	docker "github.com/docker/docker/client"
 	"github.com/envoyproxy/go-control-plane/pkg/cache/types"
+	docker "github.com/moby/moby/client"
 	"github.com/nstapelbroek/envoy-swarm-control-plane/pkg/client"
 	"github.com/nstapelbroek/envoy-swarm-control-plane/pkg/logger"
 	"github.com/nstapelbroek/envoy-swarm-control-plane/pkg/provider/swarm/converting"
@@ -56,10 +56,11 @@ func (s *ADSProvider) provideClustersAndVhosts(ctx context.Context) (clusters []
 	}
 
 	// Although introspecting by network makes more sense, I prefer debug output why we skipped a specific service
-	services, err := s.dockerClient.ServiceList(ctx, swarmtypes.ServiceListOptions{})
+	list, err := s.dockerClient.ServiceList(ctx, docker.ServiceListOptions{})
 	if err != nil {
 		return clusters, vhosts, err
 	}
+	services := list.Items
 
 	vhosts = converting.NewVhostCollection()
 	for i := range services {
@@ -97,20 +98,20 @@ func (s *ADSProvider) provideClustersAndVhosts(ctx context.Context) (clusters []
 	return clusters, vhosts, nil
 }
 
-func (s *ADSProvider) getIngressNetwork(ctx context.Context) (network swarmtypes.NetworkResource, err error) {
-	network, err = s.dockerClient.NetworkInspect(ctx, s.ingressNetwork, swarmtypes.NetworkInspectOptions{})
+func (s *ADSProvider) getIngressNetwork(ctx context.Context) (network.Inspect, error) {
+	res, err := s.dockerClient.NetworkInspect(ctx, s.ingressNetwork, docker.NetworkInspectOptions{})
 	if err != nil {
-		return
+		return network.Inspect{}, err
 	}
 
-	if network.Scope != "swarm" {
-		return network, errors.New("the provided ingress network is not scoped for the entire cluster (swarm)")
+	if res.Network.Scope != "swarm" {
+		return res.Network, errors.New("the provided ingress network is not scoped for the entire cluster (swarm)")
 	}
 
-	return
+	return res.Network, nil
 }
 
-func inIngressNetwork(service *swarm.Service, ingress *swarmtypes.NetworkResource) bool {
+func inIngressNetwork(service *swarm.Service, ingress *network.Inspect) bool {
 	for _, vip := range service.Endpoint.VirtualIPs {
 		if vip.NetworkID == ingress.ID {
 			return true

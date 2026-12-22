@@ -5,7 +5,7 @@ import (
 
 	route "github.com/envoyproxy/go-control-plane/envoy/config/route/v3"
 
-	"gotest.tools/assert"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestVhostPrimaryDomainIsFirstInDomains(t *testing.T) {
@@ -130,8 +130,8 @@ func TestVhostDomainShouldBeUnique(t *testing.T) {
 		},
 	}
 
-	assert.Equal(t, collection.AddService("first", &firstService), nil)
-	assert.Error(t, collection.AddService("second", &secondService), "domain example.com is already used in another vhost")
+	assert.NoError(t, collection.AddService("first", &firstService))
+	assert.EqualError(t, collection.AddService("second", &secondService), "domain example.com is already used in another vhost")
 }
 
 func TestVhostCollectionAddServiceIsNotCorruptedOnOnError(t *testing.T) {
@@ -148,10 +148,10 @@ func TestVhostCollectionAddServiceIsNotCorruptedOnOnError(t *testing.T) {
 		},
 	}
 
-	assert.Equal(t, collection.AddService("first", &firstService), nil)
+	assert.NoError(t, collection.AddService("first", &firstService))
 	// After trying to add a service that causes a validation error, vhost collection is still valid
-	assert.Error(t, collection.AddService("second", &secondService), "domain example.com is already used in another vhost")
+	assert.EqualError(t, collection.AddService("second", &secondService), "domain example.com is already used in another vhost")
 	assert.Equal(t, len(collection.Vhosts), 1)
 	assert.Equal(t, len(collection.Vhosts["example.com"].GetDomains()), 1)
-	assert.Check(t, collection.Vhosts["example.com"].Validate() == nil)
+	assert.True(t, collection.Vhosts["example.com"].Validate() == nil)
 }

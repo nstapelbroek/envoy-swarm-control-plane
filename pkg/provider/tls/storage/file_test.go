@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"gotest.tools/assert"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestFileNameGeneratorIsIdempotent(t *testing.T) {
@@ -30,10 +30,10 @@ func TestFileNameGeneratorIgnoresIllegalPathCharacters(t *testing.T) {
 	fileName := getCertificateFilename(domains[0], domains)
 	fileName2 := getCertificateFilename(domains2[0], domains2)
 
-	assert.Check(t, !strings.Contains(fileName, "/"))
-	assert.Check(t, !strings.Contains(fileName, "\\"))
-	assert.Check(t, !strings.Contains(fileName2, "/"))
-	assert.Check(t, !strings.Contains(fileName2, "\\"))
+	assert.True(t, !strings.Contains(fileName, "/"))
+	assert.True(t, !strings.Contains(fileName, "\\"))
+	assert.True(t, !strings.Contains(fileName2, "/"))
+	assert.True(t, !strings.Contains(fileName2, "\\"))
 }
 
 func TestFileNameGeneratorContainsHash(t *testing.T) {
@@ -49,7 +49,7 @@ func TestFileNameGeneratorHashChangesWhenDomainsChange(t *testing.T) {
 
 	firstRun := getCertificateFilename(domains[0], domains)
 
-	assert.Check(t, firstRun != getCertificateFilename(domains[0], []string{"hello.co.uk"}))
+	assert.True(t, firstRun != getCertificateFilename(domains[0], []string{"hello.co.uk"}))
 }
 
 func TestFileNameGeneratorCanHandleArrayIndexShifts(t *testing.T) {

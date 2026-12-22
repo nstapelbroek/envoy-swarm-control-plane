@@ -5,14 +5,14 @@ import (
 	"time"
 
 	types "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
-	"gotest.tools/assert"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestServiceLabelDefaults(t *testing.T) {
 	defaults := NewServiceLabel()
 
 	assert.Equal(t, defaults.Route.PathPrefix, "/")
-	assert.Check(t, len(defaults.Route.ExtraDomains) == 0)
+	assert.True(t, len(defaults.Route.ExtraDomains) == 0)
 	assert.Equal(t, defaults.Route.Domain, "")
 
 	assert.Equal(t, defaults.Endpoint.Protocol, types.SocketAddress_TCP)
@@ -31,7 +31,7 @@ func TestServiceLabelInvalidDNS(t *testing.T) {
 	label.Endpoint.Port = types.SocketAddress_PortValue{PortValue: 80}
 	label.Route.Domain = "*"
 
-	assert.Error(t, label.Validate(), "the route.domain is not a valid DNS name")
+	assert.EqualError(t, label.Validate(), "the route.domain is not a valid DNS name")
 }
 
 func TestServiceLabelInvalidTimeout(t *testing.T) {
@@ -40,7 +40,7 @@ func TestServiceLabelInvalidTimeout(t *testing.T) {
 	label.Endpoint.Port = types.SocketAddress_PortValue{PortValue: 80}
 	label.Endpoint.RequestTimeout = -500 * time.Millisecond
 
-	assert.Error(t, label.Validate(), "the endpoint.timeout can't be a negative number")
+	assert.EqualError(t, label.Validate(), "the endpoint.timeout can't be a negative number")
 }
 
 func TestParseServiceLabelsEndpointTimeout(t *testing.T) {
