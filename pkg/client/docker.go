@@ -1,18 +1,9 @@
 package client
 
-import docker "github.com/docker/docker/client"
+import docker "github.com/moby/moby/client"
 
 func NewDockerClient() *docker.Client {
-	httpHeaders := map[string]string{
-		"User-Agent": "Envoy Swarm Control Plane",
-	}
-
-	c, err := docker.NewClientWithOpts(
-		docker.FromEnv,
-		docker.WithHTTPHeaders(httpHeaders),
-		docker.WithAPIVersionNegotiation(),
-		docker.WithHostFromEnv(),
-	)
+	c, err := docker.New(docker.FromEnv, docker.WithUserAgent("Envoy Swarm Control Plane"))
 	if err != nil {
 		panic(err)
 	}
